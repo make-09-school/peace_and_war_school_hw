@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Война и мир — Генеалогическое древо</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1208;
+    --parchment: #f5ead6;
+    --parchment-dark: #e8d5b0;
+    --gold: #b8860b;
+    --gold-light: #d4a843;
+    --rust: #8b3a1a;
+    --sepia: #6b4e2a;
+    --sepia-light: #a07850;
+    --cream: #fdf6e3;
+    --shadow: rgba(26,18,8,0.18);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background-color: var(--parchment);
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(184,134,11,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 90%, rgba(139,58,26,0.07) 0%, transparent 50%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    font-family: 'Cormorant Garamond', serif;
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    padding: 52px 24px 36px;
+    position: relative;
+  }
+  header::before, header::after {
+    content: '';
+    display: block;
+    margin: 0 auto;
+    width: 320px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  header::before { margin-bottom: 28px; }
+  header::after  { margin-top: 28px; }
+
+  .header-ornament {
+    font-size: 28px;
+    color: var(--gold);
+    letter-spacing: 12px;
+    margin-bottom: 8px;
+    opacity: 0.7;
+  }
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+    line-height: 1.15;
+  }
+  h1 em {
+    display: block;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 0.62em;
+    color: var(--sepia);
+    letter-spacing: 0.15em;
+    margin-top: 6px;
+  }
+  .subtitle {
+    margin-top: 14px;
+    font-size: 1.05rem;
+    color: var(--sepia-light);
+    font-style: italic;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    flex-wrap: wrap;
+    padding: 0 24px 40px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    color: var(--sepia);
+  }
+  .legend-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    flex-shrink: 0;
+  }
+  .leg-bolkonsky .legend-dot { background: rgba(100,60,20,0.15); border-color: #7a4a1e; }
+  .leg-rostov    .legend-dot { background: rgba(20,80,50,0.12);  border-color: #2d6e45; }
+  .leg-bezukhov  .legend-dot { background: rgba(20,40,100,0.10); border-color: #3a4e8a; }
+  .leg-kuragin   .legend-dot { background: rgba(120,20,20,0.12); border-color: #8a2020; }
+  .legend-line {
+    display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--sepia);
+  }
+  .legend-dash { width: 28px; height: 2px; }
+  .legend-dash.marriage { background: var(--gold); }
+  .legend-dash.child    { background: var(--sepia-light); border-top: 1px dashed var(--sepia-light); background: none; border-bottom: none; }
+
+  /* ── TREE WRAPPER ── */
+  .tree-scroll {
+    overflow-x: auto;
+    padding: 0 24px 60px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tree-wrapper {
+    min-width: 900px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* ── FAMILY SECTIONS ── */
+  .families-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  .family-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    position: relative;
+    animation: fadeUp 0.7s ease both;
+  }
+  .family-block:nth-child(1) { animation-delay: 0.05s; }
+  .family-block:nth-child(2) { animation-delay: 0.15s; }
+  .family-block:nth-child(3) { animation-delay: 0.25s; }
+  .family-block:nth-child(4) { animation-delay: 0.35s; }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(22px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  /* ── CARDS ── */
+  .family-header {
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-align: center;
+    width: 90%;
+    position: relative;
+    border: 1.5px solid;
+  }
+
+  .fam-bolkonsky .family-header { background: rgba(100,60,20,0.12); border-color: #7a4a1e; color: #5a3010; }
+  .fam-rostov    .family-header { background: rgba(20,80,50,0.10);  border-color: #2d6e45; color: #1a5030; }
+  .fam-bezukhov  .family-header { background: rgba(20,40,100,0.08); border-color: #3a4e8a; color: #22326a; }
+  .fam-kuragin   .family-header { background: rgba(120,20,20,0.10); border-color: #8a2020; color: #6a1010; }
+
+  .connector-v {
+    width: 2px;
+    height: 28px;
+    background: var(--gold);
+    margin: 0 auto;
+    flex-shrink: 0;
+  }
+
+  /* Generation rows */
+  .gen-row {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+    position: relative;
+  }
+
+  .couple-block {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .person-card {
+    background: var(--cream);
+    border: 1.5px solid var(--parchment-dark);
+    border-radius: 8px;
+    padding: 8px 10px;
+    text-align: center;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    min-width: 90px;
+    max-width: 115px;
+    box-shadow: 2px 3px 8px var(--shadow);
+    position: relative;
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: default;
+  }
+  .person-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 3px 6px 14px var(--shadow);
+  }
+  .person-card .name {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ink);
+    display: block;
+    margin-bottom: 2px;
+  }
+  .person-card .title {
+    font-style: italic;
+    color: var(--sepia-light);
+    font-size: 0.73rem;
+    display: block;
+  }
+  .person-card .note {
+    font-size: 0.68rem;
+    color: var(--rust);
+    display: block;
+    margin-top: 2px;
+    font-style: italic;
+  }
+  .person-card.unknown {
+    background: rgba(200,180,140,0.25);
+    border-style: dashed;
+    color: var(--sepia-light);
+    font-style: italic;
+  }
+  .person-card.unknown .name { color: var(--sepia-light); font-style: italic; font-weight: 400; }
+  .person-card.deceased::after {
+    content: '†';
+    position: absolute;
+    top: -8px; right: -6px;
+    font-size: 0.8rem;
+    color: var(--sepia-light);
+  }
+
+  /* Colour accents per family */
+  .fam-bolkonsky .person-card { border-color: rgba(122,74,30,0.3); }
+  .fam-rostov    .person-card { border-color: rgba(45,110,69,0.25); }
+  .fam-bezukhov  .person-card { border-color: rgba(58,78,138,0.25); }
+  .fam-kuragin   .person-card { border-color: rgba(138,32,32,0.25); }
+
+  .marriage-sign {
+    font-size: 1.1rem;
+    color: var(--gold);
+    padding: 0 2px;
+    font-weight: 700;
+    align-self: center;
+  }
+  .no-marriage {
+    font-size: 0.7rem;
+    color: var(--sepia-light);
+    font-style: italic;
+    align-self: center;
+    white-space: nowrap;
+  }
+
+  /* Children branch */
+  .children-section {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .branch-line {
+    display: flex;
+    justify-content: center;
+    position: relative;
+    width: 100%;
+    height: 18px;
+  }
+  .branch-line::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%; transform: translateX(-50%);
+    width: 2px; height: 18px;
+    background: var(--gold);
+  }
+
+  .children-row {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    flex-wrap: wrap;
+    position: relative;
+    padding-top: 14px;
+  }
+  /* horizontal connector above children */
+  .children-row::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%; transform: translateX(-50%);
+    width: calc(100% - 60px);
+    height: 2px;
+    background: var(--sepia-light);
+    min-width: 2px;
+  }
+
+  .child-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+  .child-drop {
+    width: 2px;
+    height: 14px;
+    background: var(--sepia-light);
+    margin: 0 auto;
+  }
+  .child-drop-grand {
+    width: 2px; height: 12px;
+    background: rgba(107,78,42,0.4);
+    margin: 0 auto;
+  }
+  .grandchild-row {
+    display: flex; gap: 4px; justify-content: center;
+    padding-top: 6px;
+    position: relative;
+  }
+  .grandchild-row::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%; transform: translateX(-50%);
+    width: calc(100% - 20px);
+    height: 1px;
+    background: rgba(107,78,42,0.3);
+  }
+  .gc-wrap {
+    display: flex; flex-direction: column; align-items: center;
+  }
+
+  /* marriage number badge */
+  .marriage-num {
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    width: 18px; height: 18px;
+    background: var(--gold);
+    color: white;
+    border-radius: 50%;
+    font-size: 0.65rem;
+    font-weight: 700;
+    margin: 0 2px;
+    flex-shrink: 0;
+    align-self: center;
+  }
+
+  /* ── CROSS FAMILY SECTION ── */
+  .cross-marriages {
+    max-width: 1400px;
+    margin: 40px auto 0;
+    padding: 28px 32px;
+    background: rgba(245,234,214,0.6);
+    border: 1px solid var(--parchment-dark);
+    border-radius: 12px;
+    backdrop-filter: blur(2px);
+  }
+  .cross-marriages h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem;
+    color: var(--sepia);
+    margin-bottom: 18px;
+    text-align: center;
+    letter-spacing: 0.06em;
+  }
+  .cross-marriages h2::before,
+  .cross-marriages h2::after {
+    content: ' ✦ ';
+    color: var(--gold);
+    font-size: 0.8em;
+  }
+  .cross-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cross-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.92rem;
+    color: var(--ink);
+    padding: 8px 14px;
+    background: var(--cream);
+    border-radius: 6px;
+    border-left: 3px solid var(--gold);
+  }
+  .cross-item .cross-num {
+    font-weight: 700;
+    color: var(--gold);
+    font-size: 0.85rem;
+  }
+  .cross-heart { color: var(--rust); font-size: 1rem; }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 32px 24px 48px;
+    font-size: 0.82rem;
+    color: var(--sepia-light);
+    font-style: italic;
+    border-top: 1px solid var(--parchment-dark);
+    margin-top: 40px;
+  }
+  footer strong { font-style: normal; color: var(--sepia); }
+
+  /* ── TOOLTIP ── */
+  .person-card[data-tip]:hover::before {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%; transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--parchment);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+    z-index: 10;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    pointer-events: none;
+    max-width: 200px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  @media (max-width: 700px) {
+    .families-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 480px) {
+    .families-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-ornament">✦ &nbsp; ✦ &nbsp; ✦</div>
+  <h1>Генеалогическое древо
+    <em>Война и мир — Лев Николаевич Толстой</em>
+  </h1>
+  <p class="subtitle">Семьи Болконских · Ростовых · Безуховых · Курагиных</p>
+</header>
+
+<div class="legend">
+  <div class="legend-item leg-bolkonsky"><div class="legend-dot"></div> Болконские</div>
+  <div class="legend-item leg-rostov">   <div class="legend-dot"></div> Ростовы</div>
+  <div class="legend-item leg-bezukhov"> <div class="legend-dot"></div> Безуховы</div>
+  <div class="legend-item leg-kuragin">  <div class="legend-dot"></div> Курагины</div>
+  &nbsp;&nbsp;
+  <div class="legend-item"><span style="color:var(--gold);font-size:1rem;font-weight:700">×</span>&nbsp; Брак</div>
+  <div class="legend-item"><span style="font-size:0.9rem;color:var(--sepia-light)">†</span>&nbsp; Умер в романе</div>
+  <div class="legend-item"><span style="font-size:0.85rem;color:var(--gold)">①②</span>&nbsp; Номер брака</div>
+</div>
+
+<div class="tree-scroll">
+<div class="tree-wrapper">
+<div class="families-grid">
+
+  <!-- ══════════════════════════════════════════
+       СЕМЬЯ БОЛКОНСКИХ
+  ══════════════════════════════════════════ -->
+  <div class="family-block fam-bolkonsky">
+    <div class="family-header">Семья Болконских</div>
+    <div class="connector-v"></div>
+
+    <!-- Gen 1: Николай Андреевич + жена -->
+    <div class="gen-row">
+      <div class="couple-block">
+        <div class="person-card" data-tip="Старый князь. Строгий, умный, требовательный отец. Умер в 1812 году.">
+          <span class="name">Николай Андреевич Болконский</span>
+          <span class="title">Князь</span>
+        </div>
+        <div class="marriage-sign">×</div>
+        <div class="person-card unknown deceased" data-tip="Мать Андрея и Марьи. Умерла до начала основных событий романа.">
+          <span class="name">Жена (умерла рано)</span>
+          <span class="title">Имя не указано</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector-v"></div>
+
+    <!-- Gen 2: дети -->
+    <div class="children-section">
+      <div class="children-row">
+
+        <!-- Андрей -->
+        <div class="child-wrap">
+          <div class="child-drop"></div>
+          <div class="person-card deceased" data-tip="Главный герой. Участник Аустерлица и Бородинской битвы. Погиб в 1812 г.">
+            <span class="name">Князь Андрей Болконский</span>
+            <span class="title">Генерал-майор</span>
+          </div>
+          <!-- Андрей × Лиза -->
+          <div style="display:flex;align-items:center;gap:4px;margin-top:4px;justify-content:center;flex-wrap:wrap;">
+            <div class="marriage-num">1</div>
+            <div class="marriage-sign" style="font-size:0.85rem">×</div>
+            <div class="person-card deceased" style="min-width:80px;max-width:100px;font-size:0.72rem;" data-tip="Маленькая княгиня. Умерла при родах Николеньки.">
+              <span class="name">Лиза</span>
+              <span class="title">Маленькая княгиня</span>
+            </div>
+          </div>
+          <!-- Николенька -->
+          <div class="connector-v" style="height:14px;background:rgba(107,78,42,0.4)"></div>
+          <div class="person-card" style="min-width:80px;max-width:100px;font-size:0.73rem;" data-tip="Сын Андрея. В эпилоге — мечтательный мальчик, продолжатель рода.">
+            <span class="name">Николенька Болконский</span>
+            <span class="title">Сын Андрея</span>
+          </div>
+        </div>
+
+        <!-- Марья -->
+        <div class="child-wrap">
+          <div class="child-drop"></div>
+          <div class="person-card" data-tip="Кроткая, глубоко религиозная. В эпилоге — жена Николая Ростова.">
+            <span class="name">Княжна Марья Николаевна</span>
+            <span class="title">Княжна</span>
+          </div>
+          <!-- Марья × Николай Ростов -->
+          <div style="display:flex;align-items:center;gap:4px;margin-top:4px;justify-content:center;flex-wrap:wrap;">
+            <div class="marriage-sign" style="font-size:0.85rem">×</div>
+            <div class="person-card fam-rostov" style="min-width:80px;max-width:100px;font-size:0.72rem;border-color:rgba(45,110,69,0.4);" data-tip="Николай Ростов. Женился на Марье в эпилоге.">
+              <span class="name">Николай Ростов</span>
+              <span class="title">→ Ростовы</span>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- children-row -->
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       СЕМЬЯ РОСТОВЫХ
+  ══════════════════════════════════════════ -->
+  <div class="family-block fam-rostov">
+    <div class="family-header">Семья Ростовых</div>
+    <div class="connector-v"></div>
+
+    <!-- Gen 1 -->
+    <div class="gen-row">
+      <div class="couple-block">
+        <div class="person-card" data-tip="Добродушный, щедрый граф. Разорился из-за долгов. Умер в романе.">
+          <span class="name">Илья Андреевич Ростов</span>
+          <span class="title">Граф</span>
+        </div>
+        <div class="marriage-sign">×</div>
+        <div class="person-card" data-tip="Графиня Ростова. Любящая мать. Пережила смерть Пети тяжело.">
+          <span class="name">Наталья Ростова</span>
+          <span class="title">Графиня</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector-v"></div>
+
+    <!-- Gen 2: четверо детей -->
+    <div class="children-section">
+      <div class="children-row">
+
+        <div class="child-wrap">
+          <div class="child-drop"></div>
+          <div class="person-card" data-tip="Старшая дочь. Холодная, рассудительная. Вышла замуж за Берга.">
+            <span class="name">Вера Ростова</span>
+            <span class="title">Старшая дочь</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px;margin-top:4px;justify-content:center;">
+            <div class="marriage-sign" style="font-size:0.85rem">×</div>
+            <div class="person-card" style="min-width:80px;max-width:100px;font-size:0.72rem;" data-tip="Адольф Берг. Немецкий офицер, практичный и педантичный.">
+              <span class="name">Адольф Берг</span>
+              <span class="title">Офицер</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="child-wrap">
+          <div class="child-drop"></div>
+          <div class="person-card" data-tip="Гусар, участник войны. В эпилоге — муж Марьи Болконской.">
+            <span class="name">Николай Ростов</span>
+            <span class="title">Граф, гусар</span>
+          </div>
+          <div style="font-size:0.68rem;color:var(--sepia-light);font-style:italic;margin-top:3px;">→ женился на Марье</div>
+        </div>
+
+        <div class="child-wrap">
+          <div class="child-drop"></div>
+          <div class="person-card" data-tip="Главная героиня. Живая, эмоциональная. Замужем за Пьером (2-й брак).">
+            <span class="name">Наташа Ростова</span>
+            <span class="title">Героиня романа</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px;margin-top:4px;justify-content:center;">
+            <div class="marriage-num">2</div>
+            <div class="marriage-sign" style="font-size:0.85rem">×</div>
+            <div class="person-card fam-bezukhov" style="min-width:80px;max-width:100px;font-size:0.72rem;border-color:rgba(58,78,138,0.35);" data-tip="Пьер Безухов. 2-й брак с Наташей в эпилоге.">
+              <span class="name">Пьер Безухов</span>
+              <span class="title">→ Безуховы</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="child-wrap">
+          <div class="child-drop"></div>
+          <div class="person-card deceased" data-tip="Петя Ростов. Юный гусар. Погиб в партизанском отряде в 1812 г.">
+            <span class="name">Петя Ростов</span>
+            <span class="title">Младший сын</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       СЕМЬЯ БЕЗУХОВЫХ
+  ══════════════════════════════════════════ -->
+  <div class="family-block fam-bezukhov">
+    <div class="family-header">Семья Безуховых</div>
+    <div class="connector-v"></div>
+
+    <!-- Gen 1 -->
+    <div class="gen-row">
+      <div class="couple-block">
+        <div class="person-card deceased" data-tip="Богатый вельможа екатерининской эпохи. Умирает в начале романа, оставляя всё Пьеру.">
+          <span class="name">Кирилл Владимирович Безухов</span>
+          <span class="title">Граф</span>
+        </div>
+        <div class="no-marriage">Брака нет<br>(незаконный сын)</div>
+      </div>
+    </div>
+
+    <div class="connector-v"></div>
+
+    <!-- Gen 2: Пьер -->
+    <div class="children-section">
+      <div class="children-row" style="padding-top:14px;">
+        <div class="child-wrap">
+          <div class="child-drop"></div>
+          <div class="person-card" data-tip="Незаконный сын графа. Унаследовал всё состояние. Масон, философ, участник 1812 г.">
+            <span class="name">Пьер Безухов</span>
+            <span class="title">Граф (незаконный наследник)</span>
+          </div>
+
+          <!-- Брак 1: Элен -->
+          <div style="display:flex;align-items:center;gap:4px;margin-top:6px;justify-content:center;flex-wrap:wrap;">
+            <div class="marriage-num">1</div>
+            <div class="marriage-sign" style="font-size:0.85rem">×</div>
+            <div class="person-card fam-kuragin deceased" style="min-width:80px;max-width:100px;font-size:0.72rem;border-color:rgba(138,32,32,0.35);" data-tip="Элен Курагина. Красавица, светская льва. Умерла при невыясненных обстоятельствах.">
+              <span class="name">Элен Курагина</span>
+              <span class="title">→ Курагины</span>
+            </div>
+          </div>
+
+          <!-- Брак 2: Наташа -->
+          <div style="display:flex;align-items:center;gap:4px;margin-top:4px;justify-content:center;flex-wrap:wrap;">
+            <div class="marriage-num">2</div>
+            <div class="marriage-sign" style="font-size:0.85rem">×</div>
+            <div class="person-card fam-rostov" style="min-width:80px;max-width:100px;font-size:0.72rem;border-color:rgba(45,110,69,0.35);" data-tip="Наташа Ростова. 2-й брак в эпилоге. Счастливая семья.">
+              <span class="name">Наташа Ростова</span>
+              <span class="title">→ Ростовы</span>
+            </div>
+          </div>
+
+          <div style="font-size:0.68rem;color:var(--sepia-light);font-style:italic;margin-top:4px;text-align:center;">
+            Дети от 2-го брака<br>в эпилоге
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       СЕМЬЯ КУРАГИНЫХ
+  ══════════════════════════════════════════ -->
+  <div class="family-block fam-kuragin">
+    <div class="family-header">Семья Курагиных</div>
+    <div class="connector-v"></div>
+
+    <!-- Gen 1 -->
+    <div class="gen-row">
+      <div class="couple-block">
+        <div class="person-card" data-tip="Придворный интриган. Озабочен карьерой детей, а не их счастьем.">
+          <span class="name">Василий Сергеевич Курагин</span>
+          <span class="title">Князь</span>
+        </div>
+        <div class="marriage-sign">×</div>
+        <div class="person-card unknown" data-tip="Жена Василия. В романе упоминается мало.">
+          <span class="name">Княгиня Курагина</span>
+          <span class="title">Имя не упомянуто</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector-v"></div>
+
+    <!-- Gen 2: трое детей -->
+    <div class="children-section">
+      <div class="children-row">
+
+        <div class="child-wrap">
+          <div class="child-drop"></div>
+          <div class="person-card deceased" data-tip="Красавица, светская дама. 1-й брак с Пьером. Умерла при загадочных обстоятельствах.">
+            <span class="name">Элен Курагина</span>
+            <span class="title">Светская красавица</span>
+            <span class="note">① жена Пьера</span>
+          </div>
+        </div>
+
+        <div class="child-wrap">
+          <div class="child-drop"></div>
+          <div class="person-card" data-tip="Красивый, бессовестный повеса. Пытался похитить Наташу Ростову.">
+            <span class="name">Анатоль Курагин</span>
+            <span class="title">Офицер, повеса</span>
+          </div>
+        </div>
+
+        <div class="child-wrap">
+          <div class="child-drop"></div>
+          <div class="person-card" data-tip="Тупоумный дипломат. Служит в Петербурге. Безобиден, в отличие от брата.">
+            <span class="name">Ипполит Курагин</span>
+            <span class="title">Дипломат</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div><!-- families-grid -->
+
+<!-- ══════════════════════════════════════════
+     МЕЖСЕМЕЙНЫЕ БРАКИ И СВЯЗИ
+══════════════════════════════════════════ -->
+<div class="cross-marriages">
+  <h2>Ключевые связи между семьями</h2>
+  <div class="cross-list">
+    <div class="cross-item">
+      <span class="cross-num">①</span>
+      <span class="cross-heart">♥</span>
+      <span><strong>Пьер Безухов</strong> (Безуховы) × <strong>Элен Курагина</strong> (Курагины) — 1-й брак, несчастливый. Элен изменяла, умерла.</span>
+    </div>
+    <div class="cross-item">
+      <span class="cross-num">②</span>
+      <span class="cross-heart">♥</span>
+      <span><strong>Пьер Безухов</strong> (Безуховы) × <strong>Наташа Ростова</strong> (Ростовы) — 2-й брак, счастливый. Эпилог романа.</span>
+    </div>
+    <div class="cross-item">
+      <span class="cross-num">③</span>
+      <span class="cross-heart">♥</span>
+      <span><strong>Князь Андрей Болконский</strong> (Болконские) × <strong>Наташа Ростова</strong> (Ростовы) — помолвка, не завершившаяся браком. Андрей погиб.</span>
+    </div>
+    <div class="cross-item">
+      <span class="cross-num">④</span>
+      <span class="cross-heart">♥</span>
+      <span><strong>Николай Ростов</strong> (Ростовы) × <strong>Княжна Марья Болконская</strong> (Болконские) — брак в эпилоге. Объединил два рода.</span>
+    </div>
+    <div class="cross-item">
+      <span class="cross-num">⑤</span>
+      <span class="cross-heart">♥</span>
+      <span><strong>Вера Ростова</strong> (Ростовы) × <strong>Адольф Берг</strong> — практичный брак. Берг — немецкий офицер, карьерист.</span>
+    </div>
+    <div class="cross-item" style="border-left-color:var(--rust);">
+      <span class="cross-num" style="color:var(--rust)">!</span>
+      <span class="cross-heart">↯</span>
+      <span><strong>Анатоль Курагин</strong> пытался тайно обвенчаться с Наташей Ростовой (уже будучи женатым) — скандал, расстроивший помолвку с Андреем.</span>
+    </div>
+  </div>
+</div>
+
+</div><!-- tree-wrapper -->
+</div><!-- tree-scroll -->
+
+<footer>
+  <strong>Лев Николаевич Толстой</strong> · «Война и мир» · 1863–1869 &nbsp;·&nbsp;
+  Генеалогическое древо составлено по тексту романа
+</footer>
+
+</body>
+</html>
